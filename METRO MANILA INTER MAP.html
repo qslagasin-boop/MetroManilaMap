@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Metro Manila Seed Map</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Press Start 2P', monospace;
+      user-select: none;
+    }
+
+    body {
+      background-color: #161324;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .gold-box {
+      background-color: #241f3b;
+      border: 4px solid #f4b41b;
+      box-shadow: inset 0 0 0 3px #120f1d, 0 4px 0 #090710;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-item {
+      padding: 10px 14px;
+      font-size: 9px;
+    }
+
+    .title-box {
+      text-align: center;
+      flex-grow: 1;
+    }
+
+    .title-box h1 {
+      font-size: 14px;
+      color: #ffd541;
+      margin-bottom: 5px;
+      text-shadow: 2px 2px #000;
+    }
+
+    .title-box p {
+      font-size: 7px;
+      color: #b8b2d8;
+    }
+
+    .red-text {
+      color: #ff6b6b;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 235px 1fr 300px;
+      gap: 10px;
+      flex-grow: 1;
+      overflow: hidden;
+    }
+
+    .left-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .box-header {
+      background: #120f1d;
+      color: #ffd541;
+      padding: 8px;
+      font-size: 9px;
+      text-align: center;
+      border: 2px solid #f4b41b;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+
+    .f-btn {
+      padding: 7px 2px;
+      font-size: 7px;
+      background: #120f1d;
+      color: #fff;
+      border: 2px solid #594f82;
+      cursor: pointer;
+    }
+
+    .f-btn.active-filter, .f-btn:hover {
+      background: #f4b41b;
+      color: #120f1d;
+      border-color: #fff;
+    }
+
+    .waypoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex-grow: 1;
+    }
+
+    .waypoint-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .waypoint-list::-webkit-scrollbar-track {
+      background: #120f1d;
+    }
+
+    .waypoint-list::-webkit-scrollbar-thumb {
+      background: #f4b41b;
+    }
+
+    .menu-btn {
+      padding: 8px 6px;
+      font-size: 7.5px;
+      color: #fff;
+      border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 rgba(0,0,0,0.4), inset 2px 2px 0 rgba(255,255,255,0.25);
+      cursor: pointer;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .menu-btn:hover {
+      transform: translateX(3px);
+      filter: brightness(1.15);
+    }
+
+    .menu-btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-red { background-color: #c0392b; }
+    .btn-blue { background-color: #2980b9; }
+    .btn-green { background-color: #27ae60; }
+    .btn-purple { background-color: #8e44ad; }
+    .btn-orange { background-color: #d35400; }
+    .btn-teal { background-color: #16a085; }
+    .btn-gray { background-color: #34495e; text-align: center; padding: 9px; }
+
+    .map-box {
+      position: relative;
+      overflow: hidden;
+      background-color: #2d6b22;
+      cursor: grab;
+    }
+
+    .map-box:active {
+      cursor: grabbing;
+    }
+
+    #terrainCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      z-index: 1;
+    }
+
+    .coord-top {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .coord-left {
+      position: absolute;
+      top: 0;
+      left: 6px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .coord-pill {
+      background: rgba(15, 15, 25, 0.85);
+      color: #fff;
+      font-size: 7px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid #555;
+    }
+
+    .seed-tag {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111;
+      font-size: 7px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      z-index: 25;
+      border: 2px solid #000;
+    }
+
+    .scale-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 52px;
+      color: #fff;
+      text-shadow: 2px 2px #000;
+      font-size: 7px;
+      text-align: right;
+      z-index: 25;
+    }
+
+    .scale-line {
+      width: 70px;
+      height: 6px;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      margin-top: 3px;
+      margin-left: auto;
+    }
+
+    .map-tools-right {
+      position: absolute;
+      top: 28px;
+      right: 10px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .zoom-btns {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chunk-btn {
+      width: 32px;
+      height: 32px;
+      background: #ffffff;
+      color: #111111;
+      border: 2px solid #222;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #000;
+    }
+
+    .chunk-btn:hover {
+      background: #ffd541;
+    }
+
+    .chunk-btn.tool-on {
+      background: #2ecc71;
+      color: #000;
+    }
+
+    .map-area {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-origin: center center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .decor-icon {
+      position: absolute;
+      font-size: 12px;
+      background: rgba(20, 20, 35, 0.75);
+      border: 2px solid #fff;
+      padding: 2px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      z-index: 12;
+      pointer-events: auto;
+      transition: transform 0.15s;
+    }
+
+    .pin:hover, .pin.selected {
+      transform: translate(-50%, -60%) scale(1.22);
+      z-index: 22;
+    }
+
+    .pin-tile {
+      width: 24px;
+      height: 24px;
+      background: #1e1b2e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 0 #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .pin.selected .pin-tile {
+      border-color: #ffd541;
+      background: #8e44ad;
+      animation: bouncePin 0.6s infinite alternate;
+    }
+
+    @keyframes bouncePin {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-5px); }
+    }
+
+    .pin-label {
+      background: rgba(15, 15, 25, 0.92);
+      color: #ffd541;
+      border: 1.5px solid #f4b41b;
+      padding: 2px 4px;
+      font-size: 6px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .pin.selected .pin-label {
+      background: #c0392b;
+      color: #fff;
+    }
+
+    .right-info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .icon-display {
+      height: 85px;
+      background: #120f1d;
+      border: 3px solid #594f82;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 36px;
+    }
+
+    .coord-readout {
+      font-size: 7px;
+      color: #14e8a6;
+    }
+
+    #placeTitle {
+      font-size: 11px;
+      color: #ffd541;
+      line-height: 1.4;
+    }
+
+    .place-zone {
+      font-size: 7.5px;
+      color: #2ecc71;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 6px 2px;
+      font-size: 7px;
+      background: #120f1d;
+      color: #b8b2d8;
+      border: 2px solid #594f82;
+      cursor: pointer;
+    }
+
+    .tab-btn.active-tab {
+      background: #f4b41b;
+      color: #120f1d;
+      border-color: #fff;
+    }
+
+    .place-info {
+      font-size: 8px;
+      line-height: 1.7;
+      color: #e0dcf5;
+      flex-grow: 1;
+      background: #181429;
+      padding: 8px;
+      border: 2px solid #3c345c;
+      overflow-y: auto;
+    }
+
+    .extra-details {
+      background: #120f1d;
+      padding: 8px;
+      border: 2px solid #594f82;
+      font-size: 7.5px;
+      line-height: 1.8;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .act-btn {
+      padding: 8px 4px;
+      font-size: 7.5px;
+      color: #fff;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    .btn-fav { background: #d35400; }
+    .btn-center { background: #2980b9; }
+    .act-btn:hover { filter: brightness(1.2); }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="hud-item gold-box">
+      <span class="red-text">BIOME:</span> NCR MANILA
+    </div>
+    <div class="hud-item gold-box title-box">
+      <h1>METRO MANILA BIOME MAP</h1>
+      <p>DRAG TO PAN • CLICK STRUCTURES TO EXPLORE</p>
+    </div>
+    <div class="hud-item gold-box">
+      <span class="red-text">FOUND:</span> <span id="counter">0</span>/13 | ⭐<span id="favCount">0</span>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    
+    <aside class="left-menu">
+      <div class="box-header">FILTER STRUCTURES</div>
+      <div class="filter-row">
+        <button class="f-btn active-filter" id="f-all" onclick="filterPins('all')">ALL</button>
+        <button class="f-btn" id="f-history" onclick="filterPins('history')">HISTORY</button>
+        <button class="f-btn" id="f-modern" onclick="filterPins('modern')">MODERN</button>
+      </div>
+
+      <div class="box-header">WAYPOINTS (13)</div>
+      <div class="waypoint-list">
+        <button class="menu-btn btn-red" id="btn0" onclick="showPlace(0)">1. INTRAMUROS</button>
+        <button class="menu-btn btn-blue" id="btn1" onclick="showPlace(1)">2. RIZAL PARK</button>
+        <button class="menu-btn btn-green" id="btn2" onclick="showPlace(2)">3. NATL MUSEUM</button>
+        <button class="menu-btn btn-purple" id="btn3" onclick="showPlace(3)">4. BINONDO</button>
+        <button class="menu-btn btn-orange" id="btn4" onclick="showPlace(4)">5. BGC HIGH ST</button>
+        <button class="menu-btn btn-teal" id="btn5" onclick="showPlace(5)">6. MOA BAYSIDE</button>
+        <button class="menu-btn btn-red" id="btn6" onclick="showPlace(6)">7. QUEZON CIRCLE</button>
+        <button class="menu-btn btn-blue" id="btn7" onclick="showPlace(7)">8. LA MESA ECOPARK</button>
+        <button class="menu-btn btn-green" id="btn8" onclick="showPlace(8)">9. AYALA TRIANGLE</button>
+        <button class="menu-btn btn-purple" id="btn9" onclick="showPlace(9)">10. MANILA OCEAN PARK</button>
+        <button class="menu-btn btn-orange" id="btn10" onclick="showPlace(10)">11. VENICE GRAND CANAL</button>
+        <button class="menu-btn btn-teal" id="btn11" onclick="showPlace(11)">12. PINAGLABANAN SHRINE</button>
+        <button class="menu-btn btn-red" id="btn12" onclick="showPlace(12)">13. MARIKINA SHOE MUSEUM</button>
+      </div>
+      <button class="menu-btn btn-gray" onclick="resetView()">RESET CAMERA</button>
+    </aside>
+
+    <section class="map-box gold-box" id="mapBox">
+      <canvas id="terrainCanvas"></canvas>
+
+      <div class="coord-top">
+        <span class="coord-pill" id="cx0">-1,024</span>
+        <span class="coord-pill" id="cx1">-512</span>
+        <span class="coord-pill">X →</span>
+        <span class="coord-pill" id="cx2">512</span>
+        <span class="coord-pill" id="cx3">1,024</span>
+      </div>
+
+      <div class="coord-left">
+        <span class="coord-pill" id="cz0">-512</span>
+        <span class="coord-pill">Z ↓</span>
+        <span class="coord-pill" id="cz1">512</span>
+        <span class="coord-pill" id="cz2">1,024</span>
+      </div>
+
+      <div class="map-tools-right">
+        <button class="chunk-btn tool-on" id="gridBtn" onclick="toggleGrid()" title="Toggle Chunk Grid">#</button>
+        <button class="chunk-btn" onclick="randomSpot()" title="Random Location">🎲</button>
+        <button class="chunk-btn" onclick="centerSpawn()" title="Center Spawn">🧭</button>
+      </div>
+
+      <div class="zoom-btns">
+        <button class="chunk-btn" onclick="changeZoom(0.25)">+</button>
+        <button class="chunk-btn" onclick="changeZoom(-0.25)">-</button>
+      </div>
+
+      <div class="seed-tag">ⓘ Seed 157118982026 for Metro Manila</div>
+      <div class="scale-tag">
+        1px = 4m
+        <div class="scale-line"></div>
+      </div>
+
+      <div class="map-area" id="mapArea">
+        <div class="decor-icon" style="top: 49%; left: 51%;">🧭</div>
+        <div class="pin" id="marker0" style="top: 38%; left: 32%;" onclick="showPlace(0)">
+          <div class="pin-tile">🏰</div>
+          <span class="pin-label">INTRAMUROS</span>
+        </div>
+
+        <div class="pin" id="marker1" style="top: 52%; left: 31%;" onclick="showPlace(1)">
+          <div class="pin-tile">🇵🇭</div>
+          <span class="pin-label">RIZAL PARK</span>
+        </div>
+
+        <div class="pin" id="marker2" style="top: 54%; left: 43%;" onclick="showPlace(2)">
+          <div class="pin-tile">🏛️</div>
+          <span class="pin-label">NATL MUSEUM</span>
+        </div>
+
+        <div class="pin" id="marker3" style="top: 28%; left: 36%;" onclick="showPlace(3)">
+          <div class="pin-tile">🏮</div>
+          <span class="pin-label">BINONDO</span>
+        </div>
+
+        <div class="pin" id="marker4" style="top: 63%; left: 74%;" onclick="showPlace(4)">
+          <div class="pin-tile">🏙️</div>
+          <span class="pin-label">BGC HIGH ST</span>
+        </div>
+
+        <div class="pin" id="marker5" style="top: 80%; left: 29%;" onclick="showPlace(5)">
+          <div class="pin-tile">🎡</div>
+          <span class="pin-label">MOA BAYSIDE</span>
+        </div>
+
+        <div class="pin" id="marker6" style="top: 23%; left: 62%;" onclick="showPlace(6)">
+          <div class="pin-tile">🗼</div>
+          <span class="pin-label">QC CIRCLE</span>
+        </div>
+
+        <div class="pin" id="marker7" style="top: 11%; left: 68%;" onclick="showPlace(7)">
+          <div class="pin-tile">🌳</div>
+          <span class="pin-label">LA MESA PARK</span>
+        </div>
+
+        <div class="pin" id="marker8" style="top: 65%; left: 56%;" onclick="showPlace(8)">
+          <div class="pin-tile">🏢</div>
+          <span class="pin-label">AYALA TRIANGLE</span>
+        </div>
+
+        <div class="pin" id="marker9" style="top: 65%; left: 25%;" onclick="showPlace(9)">
+          <div class="pin-tile">🦈</div>
+          <span class="pin-label">OCEAN PARK</span>
+        </div>
+
+        <div class="pin" id="marker10" style="top: 79%; left: 82%;" onclick="showPlace(10)">
+          <div class="pin-tile">🛶</div>
+          <span class="pin-label">VENICE CANAL</span>
+        </div>
+
+        <div class="pin" id="marker11" style="top: 39%; left: 63%;" onclick="showPlace(11)">
+          <div class="pin-tile">⚔️</div>
+          <span class="pin-label">PINAGLABANAN</span>
+        </div>
+
+        <div class="pin" id="marker12" style="top: 32%; left: 87%;" onclick="showPlace(12)">
+          <div class="pin-tile">👞</div>
+          <span class="pin-label">SHOE MUSEUM</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-info gold-box">
+      <div class="box-header">STRUCTURE INTEL</div>
+      <div class="icon-display">
+        <span id="placeIcon">🗺️</span>
+        <span class="coord-readout" id="placeCoords">X: 0, Z: 0</span>
+      </div>
+      <h2 id="placeTitle">SELECT A STRUCTURE</h2>
+      <p class="place-zone" id="placeZone">BIOME: ---</p>
+
+      <div class="tab-bar">
+        <button class="tab-btn active-tab" id="tab-about" onclick="switchTab('about')">ABOUT</button>
+        <button class="tab-btn" id="tab-todo" onclick="switchTab('todo')">ACTIVITIES</button>
+        <button class="tab-btn" id="tab-tips" onclick="switchTab('tips')">TRAVEL TIPS</button>
+      </div>
+
+      <p class="place-info" id="placeDesc">
+        Click any structure icon on the biome map or use the 13 waypoints on the left to inspect coordinates, lore, and activities.
+      </p>
+
+      <div class="extra-details">
+        <div><strong>ENTRY FEE:</strong> <span id="placeFee">---</span></div>
+        <div><strong>OPEN HOURS:</strong> <span id="placeHours">---</span></div>
+        <div><strong>NEAREST LRT/MRT:</strong> <span id="placeStation">---</span></div>
+      </div>
+
+      <div class="action-row">
+        <button class="act-btn btn-fav" id="favBtn" onclick="toggleFavorite()">☆ SAVE SPOT</button>
+        <button class="act-btn btn-center" onclick="focusPin()">🎯 FOCUS PIN</button>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    var places = [
+      {
+        title: "INTRAMUROS",
+        zone: "BIOME: WALLED CITADEL (MANILA)",
+        type: "history",
+        coords: "X: -412, Z: -120",
+        icon: "🏰",
+        about: "The historic Walled City built in 1571 during the Spanish era. Features stone bastions, Fort Santiago, and San Agustin Church.",
+        todo: "• Ride a traditional Kalesa or Bambike\n• Walk the Fort Santiago dungeons\n• Visit Casa Manila museum",
+        tips: "Wear comfortable walking shoes and bring water. Sunset walks along the stone walls are best.",
+        fee: "PHP 75 (FORT SANTIAGO)",
+        hours: "8:00 AM - 6:00 PM",
+        station: "LRT-1 CENTRAL TERMINAL",
+        done: false,
+        fav: false
+      },
+      {
+        title: "RIZAL PARK (LUNETA)",
+        zone: "BIOME: COASTAL PLAINS (MANILA)",
+        type: "history",
+        coords: "X: -480, Z: 140",
+        icon: "🇵🇭",
+        about: "Iconic 58-hectare urban park honoring national hero Dr. Jose Rizal, featuring open lawns, gardens, and historical monuments.",
+        todo: "• Take photos at Rizal Monument\n• Watch the musical dancing fountain\n• Stroll through the Chinese & Japanese Gardens",
+        tips: "Visit late afternoon to avoid midday heat and catch the evening fountain light show.",
+        fee: "FREE",
+        hours: "5:00 AM - 9:00 PM",
+        station: "LRT-1 UNITED NATIONS",
+        done: false,
+        fav: false
+      },
+      {
+        title: "NATIONAL MUSEUM",
+        zone: "BIOME: HERITAGE COMPLEX (MANILA)",
+        type: "history",
+        coords: "X: -210, Z: 115",
+        icon: "🏛️",
+        about: "Consists of Fine Arts, Anthropology, and Natural History buildings housing Juan Luna's Spoliarium and rare artifacts.",
+        todo: "• View the giant Spoliarium painting\n• See the Tree of Life dome structure\n• Explore pre-colonial gold & weaves",
+        tips: "Closed on Mondays. Bring a valid ID for registration at the entrance.",
+        fee: "FREE ADMISSION",
+        hours: "9:00 AM - 6:00 PM",
+        station: "LRT-1 UNITED NATIONS",
+        done: false,
+        fav: false
+      },
+      {
+        title: "BINONDO CHINATOWN",
+        zone: "BIOME: RIVER MARKET (MANILA)",
+        type: "history",
+        coords: "X: -320, Z: -390",
+        icon: "🏮",
+        about: "Founded in 1594, Binondo is the oldest Chinatown in the world, famous for heritage temples, lucky charms, and street food.",
+        todo: "• Join a Binondo food crawl on Ongpin St\n• Visit Minor Basilica of St. Lorenzo Ruiz\n• Buy hopia and tikoy souvenirs",
+        tips: "Bring cash for small heritage eateries and visit before lunch to beat long restaurant lines.",
+        fee: "FREE",
+        hours: "7:00 AM - 10:00 PM",
+        station: "LRT-1 CARRIEDO",
+        done: false,
+        fav: false
+      },
+      {
+        title: "BONIFACIO HIGH STREET",
+        zone: "BIOME: MODERN HIGHLANDS (TAGUIG)",
+        type: "modern",
+        coords: "X: 740, Z: 410",
+        icon: "🏙️",
+        about: "Open-air lifestyle avenue in Bonifacio Global City surrounded by skyscrapers, colorful wall murals, and green parks.",
+        todo: "• Spot giant 3D street art murals\n• Visit The Mind Museum nearby\n• Dine at outdoor cafes and night markets",
+        tips: "BGC buses connect directly from MRT Ayala Station. Great for evening walks.",
+        fee: "FREE",
+        hours: "10:00 AM - 10:00 PM",
+        station: "MRT-3 AYALA (VIA BGC BUS)",
+        done: false,
+        fav: false
+      },
+      {
+        title: "SM MALL OF ASIA BAY",
+        zone: "BIOME: BAYSIDE SWAMP (PASAY)",
+        type: "modern",
+        coords: "X: -510, Z: 790",
+        icon: "🎡",
+        about: "Seaside promenade along Manila Bay famous for golden sunsets, the 55-meter MOA Eye Ferris wheel, and bayfront dining.",
+        todo: "• Ride the MOA Eye Ferris wheel\n• Watch the Manila Bay sunset\n• Try seaside food stalls & amusement rides",
+        tips: "Arrive around 5:00 PM to get a good spot along the seawall before sunset.",
+        fee: "FREE (RIDES VARY)",
+        hours: "10:00 AM - 10:00 PM",
+        station: "MRT-3 TAFT / EDSA CAROUSEL",
+        done: false,
+        fav: false
+      },
+      {
+        title: "QUEZON MEMORIAL CIRCLE",
+        zone: "BIOME: NORTHERN PLAINS (QUEZON CITY)",
+        type: "history",
+        coords: "X: 310, Z: -560",
+        icon: "🗼",
+        about: "National park and shrine featuring a 66-meter Art Deco monument housing the remains of President Manuel L. Quezon.",
+        todo: "• Visit the Presidential Car Museum\n• Rent pedal boats or bicycles\n• Explore the underground Quezon museum",
+        tips: "Best visited early morning for jogging, biking, and local breakfast stalls.",
+        fee: "FREE (MUSEUMS FREE)",
+        hours: "5:00 AM - 10:00 PM",
+        station: "MRT-3 QUEZON AVENUE",
+        done: false,
+        fav: false
+      },
+      {
+        title: "LA MESA ECOPARK",
+        zone: "BIOME: DEEP FOREST (QUEZON CITY)",
+        type: "modern",
+        coords: "X: 480, Z: -880",
+        icon: "🌳",
+        about: "Lush 33-hectare public forest reserve sitting beside the La Mesa Watershed, serving as Metro Manila's green lung.",
+        todo: "• Hike shaded forest nature trails\n• Go boating on the lagoon\n• Have a picnic under giant acacia trees",
+        tips: "Bring mosquito repellent and picnic mats. Great escape from city traffic.",
+        fee: "PHP 20 - PHP 50",
+        hours: "8:00 AM - 5:00 PM",
+        station: "MRT-7 REGALADO / FAIRVIEW",
+        done: false,
+        fav: false
+      },
+      {
+        title: "AYALA TRIANGLE GARDENS",
+        zone: "BIOME: CENTRAL DISTRICT (MAKATI)",
+        type: "modern",
+        coords: "X: 210, Z: 440",
+        icon: "🏢",
+        about: "Tree-lined urban oasis nestled right in the heart of Makati's skyscraper district with shaded walkways and cafes.",
+        todo: "• Walk under canopy trees\n• Watch the annual Festival of Lights\n• Relax at courtyard restaurants",
+        tips: "Visit during December evenings to see the famous synchronized light and sound show.",
+        fee: "FREE",
+        hours: "6:00 AM - 10:00 PM",
+        station: "MRT-3 AYALA STATION",
+        done: false,
+        fav: false
+      },
+      {
+        title: "MANILA OCEAN PARK",
+        zone: "BIOME: DEEP OCEAN (MANILA)",
+        type: "modern",
+        coords: "X: -680, Z: 430",
+        icon: "🦈",
+        about: "World-class marine theme park and oceanarium behind Quirino Grandstand featuring an underwater viewing tunnel.",
+        todo: "• Walk through the 25m Living Ocean tunnel\n• Meet Humboldt penguins & sea lions\n• Watch the Trails to Antarctica exhibit",
+        tips: "Book combo tickets online ahead of time to save money and skip ticket booth lines.",
+        fee: "PHP 680 - PHP 900",
+        hours: "10:00 AM - 6:00 PM",
+        station: "LRT-1 UNITED NATIONS",
+        done: false,
+        fav: false
+      },
+      {
+        title: "VENICE GRAND CANAL",
+        zone: "BIOME: CANAL LAGOON (TAGUIG)",
+        type: "modern",
+        coords: "X: 890, Z: 780",
+        icon: "🛶",
+        about: "Italian-inspired lifestyle mall in McKinley Hill featuring a man-made grand canal, Rialto bridge replica, and gondolas.",
+        todo: "• Ride a singing gondola boat\n• Take photos on the Ponte de Amore bridge\n• Dine beside the water",
+        tips: "Evening lights reflect beautifully on the canal water for photos.",
+        fee: "FREE (GONDOLA: PHP 500)",
+        hours: "10:00 AM - 10:00 PM",
+        station: "MRT-3 GUADALUPE (VIA JEEP)",
+        done: false,
+        fav: false
+      },
+      {
+        title: "PINAGLABANAN SHRINE",
+        zone: "BIOME: REVOLUTION RIDGE (SAN JUAN)",
+        type: "history",
+        coords: "X: 340, Z: -220",
+        icon: "⚔️",
+        about: "Memorial park marking the 1896 Battle of San Juan del Monte, the first major battle of the Philippine Revolution.",
+        todo: "• Visit Museo ng Katipunan\n• Inspect the Spirit of Pinaglabanan statue\n• Explore El Deposito underground reservoir",
+        tips: "Combine your visit with a tour of the historic El Deposito tunnel next door.",
+        fee: "FREE",
+        hours: "8:00 AM - 5:00 PM",
+        station: "LRT-2 J. RUIZ STATION",
+        done: false,
+        fav: false
+      },
+      {
+        title: "MARIKINA SHOE MUSEUM",
+        zone: "BIOME: EASTERN VALLEY (MARIKINA)",
+        type: "history",
+        coords: "X: 960, Z: -380",
+        icon: "👞",
+        about: "Heritage museum in the Shoe Capital of the Philippines showcasing giant shoes, traditional shoemaking, and famous footwear.",
+        todo: "• See the Guinness World Record giant shoes\n• View footwear of Philippine presidents\n• Shop nearby local Marikina shoe stores",
+        tips: "Stop by the Marikina Riverbanks or Kapitan Moy heritage house across the street.",
+        fee: "PHP 50.00",
+        hours: "8:00 AM - 5:00 PM",
+        station: "LRT-2 MARIKINA-PASIG",
+        done: false,
+        fav: false
+      }
+    ];
+
+    var currentIndex = -1;
+    var currentTab = "about";
+    var zoomLevel = 1;
+    var moveX = 0;
+    var moveY = 0;
+    var dragging = false;
+    var mouseX = 0;
+    var mouseY = 0;
+    var showGrid = true;
+
+    var mapArea = document.getElementById("mapArea");
+    var mapBox = document.getElementById("mapBox");
+    var canvas = document.getElementById("terrainCanvas");
+    var ctx = canvas.getContext("2d");
+
+    function getBiomeColor(wx, wz) {
+      var n1 = Math.sin(wx * 0.045) * Math.cos(wz * 0.045);
+      var n2 = Math.sin((wx + wz) * 0.025) * 0.6 + Math.cos((wx - wz) * 0.03) * 0.4;
+      var elev = n1 * 0.55 + n2 * 0.45;
+
+      var riverPasig = Math.sin(wx * 0.04) * 5 - 3;
+      var riverMarikina = Math.cos(wz * 0.045) * 6 + 18;
+      if (Math.abs(wz - riverPasig) < 1.3 || Math.abs(wx - riverMarikina) < 1.2) {
+        return "#0011cc";
+      }
+
+      var coastLine = -24 + Math.sin(wz * 0.05) * 5 + Math.cos(wz * 0.02) * 3;
+      if (wx < coastLine - 1.5) return "#00086b";
+      if (wx < coastLine + 0.5) return "#f2d479";
+
+      if (wz > 22 + Math.sin(wx * 0.05) * 4 && wx < 28) {
+        if (elev < -0.15) return "#0011cc";
+        return "#14e8a6";
+      }
+
+      if (elev < -0.35) return "#0011cc";
+      if (elev < -0.26) return "#f2d479";
+      if (elev < -0.05) return "#77ab43";
+      if (elev < 0.18) return "#49822b";
+      if (elev < 0.35) return "#367324";
+      return "#1e4d18";
+    }
+
+    function drawInfiniteTerrain() {
+      var rect = mapBox.getBoundingClientRect();
+      var pixelSize = 8;
+      var cols = Math.ceil(rect.width / pixelSize) + 2;
+      var rows = Math.ceil(rect.height / pixelSize) + 2;
+
+      if (canvas.width !== cols || canvas.height !== rows) {
+        canvas.width = cols;
+        canvas.height = rows;
+      }
+
+      var halfW = rect.width / 2;
+      var halfH = rect.height / 2;
+
+      for (var c = 0; c < cols; c++) {
+        for (var r = 0; r < rows; r++) {
+          var screenX = c * pixelSize;
+          var screenY = r * pixelSize;
+
+          var worldPxX = (screenX - halfW - moveX) / zoomLevel + halfW;
+          var worldPxY = (screenY - halfH - moveY) / zoomLevel + halfH;
+
+          var wx = (worldPxX - halfW) / 10;
+          var wz = (worldPxY - halfH) / 10;
+
+          ctx.fillStyle = getBiomeColor(wx, wz);
+          ctx.fillRect(c, r, 1, 1);
+        }
+      }
+
+      if (showGrid) {
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.lineWidth = 0.25;
+        var chunkWorldSize = 40 * zoomLevel;
+        if (chunkWorldSize > 12) {
+          var offsetX = ((halfW + moveX) % chunkWorldSize) / pixelSize;
+          var offsetY = ((halfH + moveY) % chunkWorldSize) / pixelSize;
+          var step = chunkWorldSize / pixelSize;
+
+          ctx.beginPath();
+          for (var gx = offsetX; gx < cols; gx += step) {
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, rows);
+          }
+          for (var gy = offsetY; gy < rows; gy += step) {
+            ctx.moveTo(0, gy);
+            ctx.lineTo(cols, gy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      updateCoordLabels();
+    }
+
+    function updateCoordLabels() {
+      var baseX = Math.round(-moveX * 2 / zoomLevel);
+      var baseZ = Math.round(-moveY * 2 / zoomLevel);
+      document.getElementById("cx0").innerText = baseX - 1024;
+      document.getElementById("cx1").innerText = baseX - 512;
+      document.getElementById("cx2").innerText = baseX + 512;
+      document.getElementById("cx3").innerText = baseX + 1024;
+
+      document.getElementById("cz0").innerText = baseZ - 512;
+      document.getElementById("cz1").innerText = baseZ + 512;
+      document.getElementById("cz2").innerText = baseZ + 1024;
+    }
+
+    function showPlace(num) {
+      currentIndex = num;
+      var item = places[num];
+
+      document.getElementById("placeIcon").innerText = item.icon;
+      document.getElementById("placeCoords").innerText = item.coords;
+      document.getElementById("placeTitle").innerText = item.title;
+      document.getElementById("placeZone").innerText = item.zone;
+      document.getElementById("placeFee").innerText = item.fee;
+      document.getElementById("placeHours").innerText = item.hours;
+      document.getElementById("placeStation").innerText = item.station;
+
+      updateTabText();
+      updateFavButton();
+
+      var allPins = document.getElementsByClassName("pin");
+      for (var i = 0; i < allPins.length; i++) {
+        if (i === num) {
+          allPins[i].classList.add("selected");
+        } else {
+          allPins[i].classList.remove("selected");
+        }
+      }
+
+      if (item.done === false) {
+        item.done = true;
+        countVisited();
+      }
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.getElementById("tab-about").classList.remove("active-tab");
+      document.getElementById("tab-todo").classList.remove("active-tab");
+      document.getElementById("tab-tips").classList.remove("active-tab");
+      document.getElementById("tab-" + tabName).classList.add("active-tab");
+      updateTabText();
+    }
+
+    function updateTabText() {
+      if (currentIndex === -1) return;
+      var item = places[currentIndex];
+      document.getElementById("placeDesc").innerText = item[currentTab];
+    }
+
+    function toggleFavorite() {
+      if (currentIndex === -1) return;
+      places[currentIndex].fav = !places[currentIndex].fav;
+      updateFavButton();
+
+      var favTotal = 0;
+      for (var i = 0; i < places.length; i++) {
+        if (places[i].fav === true) {
+          favTotal++;
+        }
+      }
+      document.getElementById("favCount").innerText = favTotal;
+    }
+
+    function updateFavButton() {
+      if (currentIndex === -1) return;
+      var btn = document.getElementById("favBtn");
+      if (places[currentIndex].fav === true) {
+        btn.innerText = "★ SAVED!";
+        btn.style.background = "#27ae60";
+      } else {
+        btn.innerText = "☆ SAVE SPOT";
+        btn.style.background = "#d35400";
+      }
+    }
+
+    function filterPins(category) {
+      document.getElementById("f-all").classList.remove("active-filter");
+      document.getElementById("f-history").classList.remove("active-filter");
+      document.getElementById("f-modern").classList.remove("active-filter");
+      document.getElementById("f-" + category).classList.add("active-filter");
+
+      for (var i = 0; i < places.length; i++) {
+        var pin = document.getElementById("marker" + i);
+        var btn = document.getElementById("btn" + i);
+        if (category === "all" || places[i].type === category) {
+          pin.style.display = "flex";
+          btn.style.display = "block";
+        } else {
+          pin.style.display = "none";
+          btn.style.display = "none";
+        }
+      }
+    }
+
+    function toggleGrid() {
+      showGrid = !showGrid;
+      var btn = document.getElementById("gridBtn");
+      btn.classList.toggle("tool-on");
+      drawInfiniteTerrain();
+    }
+
+    function randomSpot() {
+      var rand = Math.floor(Math.random() * places.length);
+      showPlace(rand);
+      focusPin();
+    }
+
+    function focusPin() {
+      if (currentIndex === -1) return;
+      var pin = document.getElementById("marker" + currentIndex);
+      var leftPct = parseFloat(pin.style.left);
+      var topPct = parseFloat(pin.style.top);
+      var rect = mapBox.getBoundingClientRect();
+
+      zoomLevel = 1.45;
+      moveX = ((50 - leftPct) / 100) * rect.width * zoomLevel;
+      moveY = ((50 - topPct) / 100) * rect.height * zoomLevel;
+      updateMap();
+    }
+
+    function centerSpawn() {
+      zoomLevel = 1.1;
+      moveX = 0;
+      moveY = 0;
+      updateMap();
+    }
+
+    function countVisited() {
+      var total = 0;
+      for (var i = 0; i < places.length; i++) {
+        if (places[i].done === true) {
+          total++;
+        }
+      }
+      document.getElementById("counter").innerText = total;
+    }
+
+    function changeZoom(amount) {
+      zoomLevel = zoomLevel + amount;
+      if (zoomLevel < 0.6) zoomLevel = 0.6;
+      if (zoomLevel > 2.4) zoomLevel = 2.4;
+      updateMap();
+    }
+
+    function resetView() {
+      zoomLevel = 1;
+      moveX = 0;
+      moveY = 0;
+      filterPins("all");
+      updateMap();
+    }
+
+    function updateMap() {
+      mapArea.style.transform = "translate(" + moveX + "px, " + moveY + "px) scale(" + zoomLevel + ")";
+      drawInfiniteTerrain();
+    }
+
+    mapBox.addEventListener("mousedown", function(e) {
+      dragging = true;
+      mouseX = e.clientX - moveX;
+      mouseY = e.clientY - moveY;
+    });
+
+    window.addEventListener("mousemove", function(e) {
+      if (dragging === true) {
+        moveX = e.clientX - mouseX;
+        moveY = e.clientY - mouseY;
+        updateMap();
+      }
+    });
+
+    window.addEventListener("mouseup", function() {
+      dragging = false;
+    });
+
+    window.addEventListener("resize", drawInfiniteTerrain);
+    drawInfiniteTerrain();
+  </script>
+</body>
+</html>
